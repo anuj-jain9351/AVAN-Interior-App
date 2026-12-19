@@ -43,7 +43,7 @@ type Service = {
   status: string;
 };
 
-const SERVICES_API_URL = 'http://localhost:5000/api/services';
+const SERVICES_API_URL = 'https://avan-interior-backend.onrender.com/api/services';
 const steps = [
   ['01', 'Discovery', 'Understanding your lifestyle, preferences and the way you use your space.'],
   ['02', 'Concept & Design', 'Translating your vision into creative concepts, layouts and detailed designs.'],
@@ -107,7 +107,7 @@ export default function HomeScreen() {
 
   const { height, width } = useWindowDimensions();
 
-    const API_URL = 'http://localhost:5000/api/homepage';
+    const API_URL = 'https://avan-interior-backend.onrender.com/api/homepage';
 
   const [homepage, setHomepage] = useState({
     subtitle: 'AVAN INTERIORS',
@@ -119,7 +119,7 @@ export default function HomeScreen() {
     secondaryButton: 'Contact Us',
   });
 
-  const PORTFOLIO_API_URL = 'http://localhost:5000/api/portfolio';
+  const PORTFOLIO_API_URL = 'https://avan-interior-backend.onrender.com/api/portfolio';
 
 const [portfolioProjects, setPortfolioProjects] = useState<any[]>([]);
 

@@ -30,7 +30,7 @@ type PortfolioProject = {
   status: string;
 };
 
-const PORTFOLIO_API_URL = 'http://localhost:5000/api/portfolio';
+const PORTFOLIO_API_URL = 'https://avan-interior-backend.onrender.com/api/portfolio';
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85';

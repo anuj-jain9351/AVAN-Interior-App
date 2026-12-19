@@ -25,7 +25,7 @@ type Space = {
 
 
 export default function AdminSpaces() {
-const API_URL = 'http://localhost:5000/api/spaces';
+const API_URL = 'https://avan-interior-backend.onrender.com/api/spaces';
 
 const [spaces, setSpaces] = useState<Space[]>([]);
 const [loading, setLoading] = useState(true);

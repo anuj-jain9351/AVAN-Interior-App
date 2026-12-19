@@ -20,7 +20,7 @@ const GOLD = '#C5A77F';
 const WHITE = '#F2EEE7';
 const MUTED = '#A49D92';
 
-const API_URL = 'http://localhost:5000/api/spaces';
+const API_URL = 'https://avan-interior-backend.onrender.com/api/spaces';
 
 const fallbackImages = [
   'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85',

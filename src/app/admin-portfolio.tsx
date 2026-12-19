@@ -16,7 +16,7 @@ const BG = '#090909';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EA';
 
-const API_URL = 'http://localhost:5000/api/portfolio';
+const API_URL = 'https://avan-interior-backend.onrender.com/api/portfolio';
 
 type Project = {
   _id: string;

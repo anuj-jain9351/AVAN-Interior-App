@@ -17,7 +17,7 @@ const GOLD = '#C6A77F';
 const WHITE = '#F5F1EB';
 const MUTED = '#99918A';
 
-const API_URL = 'http://localhost:5000/api/homepage';
+const API_URL = 'https://avan-interior-backend.onrender.com/api/homepage';
 
 type HomepageData = {
   heading: string;

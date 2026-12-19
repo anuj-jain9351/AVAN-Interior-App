@@ -15,7 +15,7 @@ const BG = '#090909';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EA';
 
-const API_URL = 'http://localhost:5000/api/services';
+const API_URL = 'https://avan-interior-backend.onrender.com/api/services';
 
 type Service = {
   _id: string;
