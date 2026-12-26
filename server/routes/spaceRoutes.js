@@ -3,8 +3,9 @@ const express = require('express');
 const router = express.Router();
 
 const Space = require('../models/Space');
+const authMiddleware = require('../middleware/authMiddleware');
 
-// GET: All Spaces
+// GET: All Spaces (Public)
 router.get('/', async (req, res) => {
   try {
     const spaces = await Space.find().sort({ createdAt: -1 });
@@ -21,8 +22,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST: Add Space
-router.post('/', async (req, res) => {
+// POST: Add Space (Admin Only)
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const space = await Space.create(req.body);
 
@@ -38,8 +39,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT: Update Space
-router.put('/:id', async (req, res) => {
+// PUT: Update Space (Admin Only)
+router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const space = await Space.findByIdAndUpdate(
       req.params.id,
@@ -66,8 +67,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE: Remove Space
-router.delete('/:id', async (req, res) => {
+// DELETE: Remove Space (Admin Only)
+router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const space = await Space.findByIdAndDelete(req.params.id);
 

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   StyleSheet,
   StatusBar,
   Alert,
+    Platform,
 } from 'react-native';
 
 const BG = '#090909';
@@ -17,99 +18,165 @@ const GOLD = '#C6A77F';
 const WHITE = '#F5F1EB';
 const MUTED = '#99918A';
 
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api/enquiries'
+    : '/api/enquiries';
+
+
 type Enquiry = {
-  id: number;
+  _id: string;
   name: string;
   phone: string;
   email: string;
-  subject: string;
   message: string;
   status: 'New' | 'Contacted' | 'Completed';
+  createdAt?: string;
 };
 
-const initialEnquiries: Enquiry[] = [
-  {
-    id: 1,
-    name: 'Rahul Sharma',
-    phone: '+91 9876543210',
-    email: 'rahul@example.com',
-    subject: 'Residential Interior',
-    message: 'I want a complete interior design for my 3BHK apartment.',
-    status: 'New',
-  },
-  {
-    id: 2,
-    name: 'Priya Mehta',
-    phone: '+91 9876543211',
-    email: 'priya@example.com',
-    subject: 'Commercial Interior',
-    message: 'Looking for a modern office interior design.',
-    status: 'Contacted',
-  },
-  {
-    id: 3,
-    name: 'Amit Verma',
-    phone: '+91 9876543212',
-    email: 'amit@example.com',
-    subject: '3D Visualization',
-    message: 'Need 3D renders for my upcoming residential project.',
-    status: 'Completed',
-  },
-];
+// ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 
 export default function AdminEnquiries() {
-  const [enquiries, setEnquiries] = useState(initialEnquiries);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
   const [selected, setSelected] = useState<Enquiry | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
+
+  const requestHeaders = {
+    'x-client-platform': 'web',
+  };
+
+  const fetchEnquiries = async () => {
+    try {
+      setLoading(true);
+
+      const response = await fetch(API_URL, {
+        method: 'GET',
+        credentials: 'include',
+        headers: requestHeaders,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to fetch enquiries.');
+      }
+
+      setEnquiries(result.data || []);
+    } catch (error: any) {
+      if (Platform.OS === 'web') {
+        window.alert(error.message || 'Unable to load enquiries.');
+      } else {
+        Alert.alert('Error', error.message || 'Unable to load enquiries.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEnquiries();
+  }, []);
+
+  useEffect(() => {
+    fetchEnquiries();
+  }, []);
 
   const filteredEnquiries = enquiries.filter((item) => {
+    const searchText = search.toLowerCase();
+
     const matchesSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.email.toLowerCase().includes(search.toLowerCase()) ||
-      item.subject.toLowerCase().includes(search.toLowerCase());
+      item.name.toLowerCase().includes(searchText) ||
+      (item.email || '').toLowerCase().includes(searchText) ||
+      item.phone.toLowerCase().includes(searchText) ||
+      item.message.toLowerCase().includes(searchText);
 
     const matchesFilter = filter === 'All' || item.status === filter;
 
     return matchesSearch && matchesFilter;
   });
 
-  const updateStatus = (
-    id: number,
+  const updateStatus = async (
+    id: string,
     status: Enquiry['status']
   ) => {
-    setEnquiries((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, status } : item
-      )
-    );
+    try {
+      setUpdating(true);
 
-    setSelected((previous) =>
-      previous && previous.id === id
-        ? { ...previous, status }
-        : previous
-    );
-  };
-
-  const deleteEnquiry = (id: number) => {
-    Alert.alert(
-      'Delete Enquiry',
-      'Are you sure you want to delete this enquiry?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            setEnquiries((previous) =>
-              previous.filter((item) => item.id !== id)
-            );
-            setSelected(null);
-          },
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          ...requestHeaders,
+          'Content-Type': 'application/json',
         },
-      ]
-    );
+        body: JSON.stringify({ status }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to update status.');
+      }
+
+      setEnquiries((previous) =>
+        previous.map((item) => item._id === id ? result.data : item)
+      );
+
+      setSelected(result.data);
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Status update failed.');
+    } finally {
+      setUpdating(false);
+    }
   };
+
+  const deleteEnquiry = async (id: string) => {
+    const confirmed =
+      Platform.OS === 'web'
+        ? window.confirm('Are you sure you want to delete this enquiry?')
+        : true;
+
+    if (!confirmed) return;
+
+    if (Platform.OS !== 'web') {
+      Alert.alert(
+        'Delete Enquiry',
+        'Use the web admin panel to confirm deletion.'
+      );
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: requestHeaders,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to delete enquiry.');
+      }
+
+      setEnquiries((previous) =>
+        previous.filter((item) => item._id !== id)
+      );
+
+      setSelected(null);
+      window.alert('Enquiry deleted successfully.');
+    } catch (error: any) {
+      window.alert(error.message || 'Delete failed.');
+    }
+  };
+
+
+
+  // ,,,,,,,,,,,,,,,,,,,,,,,,,
 
   const statusColor = (status: string) => {
     if (status === 'New') return '#D9B477';
@@ -168,7 +235,7 @@ export default function AdminEnquiries() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search name, email or subject..."
+            placeholder="Search name, email, phone or message..."
             placeholderTextColor="#777"
             style={styles.search}
           />
@@ -198,121 +265,119 @@ export default function AdminEnquiries() {
               </Pressable>
             ))}
           </ScrollView>
+{/* ........................ */}
+         {loading ? (
+  <Text style={styles.emptyText}>Loading enquiries...</Text>
+) : selected ? (
+  <View style={styles.detailCard}>
+    <Pressable onPress={() => setSelected(null)}>
+      <Text style={styles.backText}>← BACK TO ENQUIRIES</Text>
+    </Pressable>
 
-          {selected ? (
-            <View style={styles.detailCard}>
-              <Pressable onPress={() => setSelected(null)}>
-                <Text style={styles.backText}>← BACK TO ENQUIRIES</Text>
-              </Pressable>
+    <Text style={styles.detailTitle}>{selected.name}</Text>
+    <Text style={styles.detailSubject}>Interior Design Enquiry</Text>
 
-              <Text style={styles.detailTitle}>{selected.name}</Text>
-              <Text style={styles.detailSubject}>{selected.subject}</Text>
+    <View style={styles.detailLine}>
+      <Text style={styles.detailLabel}>PHONE</Text>
+      <Text style={styles.detailValue}>{selected.phone}</Text>
+    </View>
 
-              <View style={styles.detailLine}>
-                <Text style={styles.detailLabel}>PHONE</Text>
-                <Text style={styles.detailValue}>{selected.phone}</Text>
-              </View>
+    <View style={styles.detailLine}>
+      <Text style={styles.detailLabel}>EMAIL</Text>
+      <Text style={styles.detailValue}>{selected.email || 'Not provided'}</Text>
+    </View>
 
-              <View style={styles.detailLine}>
-                <Text style={styles.detailLabel}>EMAIL</Text>
-                <Text style={styles.detailValue}>{selected.email}</Text>
-              </View>
+    <Text style={styles.detailLabel}>MESSAGE</Text>
+    <Text style={styles.message}>{selected.message}</Text>
 
-              <Text style={styles.detailLabel}>MESSAGE</Text>
-              <Text style={styles.message}>{selected.message}</Text>
+    <Text style={styles.detailLabel}>UPDATE STATUS</Text>
 
-              <Text style={styles.detailLabel}>UPDATE STATUS</Text>
+    <View style={styles.statusOptions}>
+      {(['New', 'Contacted', 'Completed'] as const).map((status) => (
+        <Pressable
+          key={status}
+          disabled={updating}
+          onPress={() => updateStatus(selected._id, status)}
+          style={[
+            styles.statusButton,
+            selected.status === status && {
+              borderColor: statusColor(status),
+              backgroundColor: '#29251F',
+            },
+          ]}
+        >
+          <Text style={{ color: statusColor(status), fontSize: 11 }}>
+            {status}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
 
-              <View style={styles.statusOptions}>
-                {(['New', 'Contacted', 'Completed'] as const).map(
-                  (status) => (
-                    <Pressable
-                      key={status}
-                      onPress={() => updateStatus(selected.id, status)}
-                      style={[
-                        styles.statusButton,
-                        selected.status === status && {
-                          borderColor: statusColor(status),
-                          backgroundColor: '#29251F',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: statusColor(status),
-                          fontSize: 11,
-                        }}
-                      >
-                        {status}
-                      </Text>
-                    </Pressable>
-                  )
-                )}
-              </View>
+    <Pressable
+      onPress={() => deleteEnquiry(selected._id)}
+      style={styles.deleteButton}
+    >
+      <Text style={styles.deleteText}>DELETE ENQUIRY</Text>
+    </Pressable>
+  </View>
+) : (
+  <View>
+    <Text style={styles.listHeading}>
+      ALL ENQUIRIES ({filteredEnquiries.length})
+    </Text>
 
-              <Pressable
-                onPress={() => deleteEnquiry(selected.id)}
-                style={styles.deleteButton}
-              >
-                <Text style={styles.deleteText}>DELETE ENQUIRY</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View>
-              <Text style={styles.listHeading}>
-                ALL ENQUIRIES ({filteredEnquiries.length})
+    {filteredEnquiries.length === 0 ? (
+      <Text style={styles.emptyText}>No enquiries found.</Text>
+    ) : (
+      filteredEnquiries.map((item) => (
+        <Pressable
+          key={item._id}
+          onPress={() => setSelected(item)}
+          style={styles.enquiryCard}
+        >
+          <View style={styles.cardTop}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {item.name.charAt(0)}
               </Text>
-
-              {filteredEnquiries.length === 0 ? (
-                <Text style={styles.emptyText}>No enquiries found.</Text>
-              ) : (
-                filteredEnquiries.map((item) => (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => setSelected(item)}
-                    style={styles.enquiryCard}
-                  >
-                    <View style={styles.cardTop}>
-                      <View style={styles.avatar}>
-                        <Text style={styles.avatarText}>
-                          {item.name.charAt(0)}
-                        </Text>
-                      </View>
-
-                      <View style={styles.customerInfo}>
-                        <Text style={styles.customerName}>{item.name}</Text>
-                        <Text style={styles.customerSubject}>
-                          {item.subject}
-                        </Text>
-                      </View>
-
-                      <View
-                        style={[
-                          styles.statusBadge,
-                          { borderColor: statusColor(item.status) },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.statusBadgeText,
-                            { color: statusColor(item.status) },
-                          ]}
-                        >
-                          {item.status}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={styles.customerEmail}>{item.email}</Text>
-                    <Text style={styles.cardMessage} numberOfLines={2}>
-                      {item.message}
-                    </Text>
-                    <Text style={styles.viewDetails}>VIEW DETAILS →</Text>
-                  </Pressable>
-                ))
-              )}
             </View>
-          )}
+
+            <View style={styles.customerInfo}>
+              <Text style={styles.customerName}>{item.name}</Text>
+              <Text style={styles.customerSubject}>{item.phone}</Text>
+            </View>
+
+            <View
+              style={[
+                styles.statusBadge,
+                { borderColor: statusColor(item.status) },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  { color: statusColor(item.status) },
+                ]}
+              >
+                {item.status}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.customerEmail}>
+            {item.email || 'No email provided'}
+          </Text>
+
+          <Text style={styles.cardMessage} numberOfLines={2}>
+            {item.message}
+          </Text>
+
+          <Text style={styles.viewDetails}>VIEW DETAILS →</Text>
+        </Pressable>
+      ))
+    )}
+  </View>
+)}
 
           <Text style={styles.footer}>AVAN INTERIORS © 2026</Text>
         </View>

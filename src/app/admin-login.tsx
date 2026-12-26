@@ -1,3 +1,4 @@
+
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -11,36 +12,91 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 
 const BG = '#090909';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EA';
 
+// Vercel rewrite forwards /api requests to Render
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api'
+    : '/api';
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
   const router = useRouter();
 
-const handleLogin = () => {
-  if (!email.trim() || !password.trim()) {
-    Alert.alert(
-      'Missing Details',
-      'Please enter email and password.'
-    );
-    return;
-  }
+  const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      Alert.alert('Missing Details', 'Please enter email and password.');
+      return;
+    }
 
-  router.replace('/admin-dashboard');
-};
+    if (loading) return;
+
+    // Native secure storage is not configured yet.
+    if (Platform.OS !== 'web') {
+      Alert.alert(
+        'Web Admin Only',
+        'Native admin login will be enabled after secure storage setup.'
+      );
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-client-platform': 'web',
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        Alert.alert(
+          'Login Failed',
+          result.message || 'Invalid email or password.'
+        );
+        return;
+      }
+
+      // Web token is stored in an HttpOnly cookie by the backend.
+      // Never save the token in localStorage.
+      router.replace('/admin-dashboard');
+    } catch (error) {
+      console.error('Admin login error:', error);
+
+      Alert.alert(
+        'Connection Error',
+        'Unable to connect to the server. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-<StatusBar barStyle="light-content" />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -65,6 +121,7 @@ const handleLogin = () => {
           <View style={styles.divider} />
 
           <Text style={styles.label}>EMAIL ADDRESS</Text>
+
           <TextInput
             style={styles.input}
             placeholder="Enter admin email"
@@ -97,10 +154,18 @@ const handleLogin = () => {
           </View>
 
           <Pressable
-            style={styles.loginButton}
+            style={[
+              styles.loginButton,
+              loading && styles.disabledButton,
+            ]}
             onPress={handleLogin}
+            disabled={loading}
           >
-            <Text style={styles.loginButtonText}>SIGN IN  →</Text>
+            {loading ? (
+              <ActivityIndicator color="#090909" />
+            ) : (
+              <Text style={styles.loginButtonText}>SIGN IN  →</Text>
+            )}
           </Pressable>
 
           <Text style={styles.securityText}>
@@ -225,6 +290,9 @@ const styles = StyleSheet.create({
     backgroundColor: GOLD,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   loginButtonText: {
     color: '#090909',

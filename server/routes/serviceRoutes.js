@@ -3,8 +3,9 @@ const express = require('express');
 const router = express.Router();
 
 const Service = require('../models/Service');
+const authMiddleware = require('../middleware/authMiddleware');
 
-// GET: All Services
+// GET: All Services (Public)
 router.get('/', async (req, res) => {
   try {
     const services = await Service.find().sort({ createdAt: -1 });
@@ -21,14 +22,13 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST: Add Service
-router.post('/', async (req, res) => {
+// POST: Add Service (Admin Only)
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const service = await Service.create(req.body);
 
     res.status(201).json({
       success: true,
-      message: 'Service added successfully',
       data: service,
     });
   } catch (error) {
@@ -39,8 +39,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT: Update Service
-router.put('/:id', async (req, res) => {
+// PUT: Update Service (Admin Only)
+router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const service = await Service.findByIdAndUpdate(
       req.params.id,
@@ -57,7 +57,6 @@ router.put('/:id', async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Service updated successfully',
       data: service,
     });
   } catch (error) {
@@ -68,8 +67,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE: Remove Service
-router.delete('/:id', async (req, res) => {
+// DELETE: Remove Service (Admin Only)
+router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const service = await Service.findByIdAndDelete(req.params.id);
 

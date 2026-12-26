@@ -17,6 +17,14 @@ const spaceSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    additionalDetails: {
+      type: String,
+      default: '',
+    },
+    images: {
+      type: [String],
+      default: [],
+    },
     status: {
       type: String,
       enum: ['Active', 'Inactive'],

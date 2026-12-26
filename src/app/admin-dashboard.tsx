@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-
 import {
   View,
   Text,
@@ -8,17 +7,20 @@ import {
   Pressable,
   StyleSheet,
   StatusBar,
+  Alert,
 } from 'react-native';
 
 const BG = '#090909';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EA';
 
-const stats = [
-  { title: 'TOTAL PROJECTS', value: '12', icon: '01' },
-  { title: 'ENQUIRIES', value: '08', icon: '02' },
-  { title: 'SERVICES', value: '06', icon: '03' },
-];
+
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api'
+    : '/api';
+
 
 const sections = [
   {
@@ -53,40 +55,186 @@ const sections = [
   },
 ];
 
+
 export default function AdminDashboard() {
-    const router = useRouter();
-    const [showLogout, setShowLogout] = useState(false);
+  const router = useRouter();
+
+  const [showLogout, setShowLogout] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [adminName, setAdminName] = useState('ADMIN');
+  const [dashboardStats, setDashboardStats] = useState({
+  totalProjects: 0,
+  totalEnquiries: 0,
+  totalServices: 0,
+});
+
+const stats = [
+  {
+    title: 'TOTAL PROJECTS',
+    value: String(dashboardStats.totalProjects),
+    icon: '01',
+  },
+  {
+    title: 'ENQUIRIES',
+    value: String(dashboardStats.totalEnquiries),
+    icon: '02',
+  },
+  {
+    title: 'SERVICES',
+    value: String(dashboardStats.totalServices),
+    icon: '03',
+  },
+];
+
+  useEffect(() => {
+    let active = true;
+
+    const verifySession = async () => {
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'x-client-platform': 'web',
+          },
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          if (active) {
+            router.replace('/admin-login');
+          }
+          return;
+        }
+
+if (active) {
+  setAdminName(result.admin?.name || 'ADMIN');
+}
+
+try {
+  const statsResponse = await fetch(`${API_URL}/dashboard/stats`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      'x-client-platform': 'web',
+    },
+  });
+
+  const statsResult = await statsResponse.json();
+
+  if (!statsResponse.ok || !statsResult.success) {
+    throw new Error(statsResult.message || 'Unable to load dashboard stats.');
+  }
+
+  if (active) {
+    setDashboardStats({
+      totalProjects: statsResult.data.totalProjects,
+      totalEnquiries: statsResult.data.totalEnquiries,
+      totalServices: statsResult.data.totalServices,
+    });
+  }
+} catch (error) {
+  console.error('Dashboard stats error:', error);
+}
+      } catch (error) {
+        console.error('Session verification error:', error);
+
+        if (active) {
+          router.replace('/admin-login');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    verifySession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    try {
+      setLoggingOut(true);
+
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'x-client-platform': 'web',
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        Alert.alert('Logout Failed', 'Please try again.');
+        return;
+      }
+
+      router.replace('/admin-login');
+    } catch (error) {
+      console.error('Logout error:', error);
+      Alert.alert('Connection Error', 'Unable to logout. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ color: GOLD, letterSpacing: 2 }}>
+            VERIFYING ADMIN SESSION...
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* HEADER */}
         <View style={styles.header}>
           <View>
             <Text style={styles.logo}>AVAN.</Text>
             <Text style={styles.logoSub}>ADMINISTRATION PANEL</Text>
           </View>
 
-<Pressable
-  style={styles.adminBadge}
-  onPress={() => setShowLogout(!showLogout)}
->
-  <View style={styles.onlineDot} />
-  <Text style={styles.adminText}>ADMIN</Text>
-</Pressable>
+          <Pressable
+            style={styles.adminBadge}
+            onPress={() => setShowLogout(!showLogout)}
+          >
+            <View style={styles.onlineDot} />
+            <Text style={styles.adminText}>
+              {adminName.toUpperCase()}
+            </Text>
+          </Pressable>
         </View>
 
         {showLogout && (
-  <Pressable
-    style={styles.logoutMenu}
-    onPress={() => router.replace('/admin-login')}
-  >
-    <Text style={styles.logoutText}>LOG OUT →</Text>
-  </Pressable>
-)}
+          <Pressable
+            style={styles.logoutMenu}
+            onPress={handleLogout}
+            disabled={loggingOut}
+          >
+            <Text style={styles.logoutText}>
+              {loggingOut ? 'LOGGING OUT...' : 'LOG OUT →'}
+            </Text>
+          </Pressable>
+        )}
 
-        {/* WELCOME */}
         <View style={styles.welcome}>
           <Text style={styles.eyebrow}>DASHBOARD / OVERVIEW</Text>
           <Text style={styles.heading}>Welcome Back.</Text>
@@ -95,7 +243,6 @@ export default function AdminDashboard() {
           </Text>
         </View>
 
-        {/* STATS */}
         <View style={styles.statsContainer}>
           {stats.map((item) => (
             <View key={item.title} style={styles.statCard}>
@@ -106,7 +253,6 @@ export default function AdminDashboard() {
           ))}
         </View>
 
-        {/* MANAGEMENT */}
         <View style={styles.management}>
           <Text style={styles.sectionEyebrow}>CONTROL CENTRE</Text>
           <Text style={styles.sectionTitle}>Manage Your Studio</Text>
@@ -118,7 +264,7 @@ export default function AdminDashboard() {
                 styles.managementCard,
                 pressed && styles.cardPressed,
               ]}
-            onPress={() => router.push(item.path as any)}
+              onPress={() => router.push(item.path as any)}
             >
               <Text style={styles.cardNumber}>{item.number}</Text>
 
@@ -134,7 +280,6 @@ export default function AdminDashboard() {
           ))}
         </View>
 
-        {/* FOOTER */}
         <View style={styles.footer}>
           <View style={styles.footerLine} />
           <Text style={styles.footerLogo}>AVAN.</Text>

@@ -21,11 +21,17 @@ type Space = {
   name: string;
   category: string;
   description: string;
+   additionalDetails: string;
+  images: string[];
+  status: 'Active' | 'Inactive';
 };
 
 
 export default function AdminSpaces() {
-const API_URL = 'https://avan-interior-backend.onrender.com/api/spaces';
+const API_URL =
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api/spaces'
+    : '/api/spaces';
 
 const [spaces, setSpaces] = useState<Space[]>([]);
 const [loading, setLoading] = useState(true);
@@ -36,7 +42,9 @@ const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
-
+  const [additionalDetails, setAdditionalDetails] = useState('');
+const [images, setImages] = useState('');
+const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
 
 
 
@@ -46,7 +54,13 @@ useEffect(() => {
 
 const fetchSpaces = async () => {
   try {
-    const response = await fetch(API_URL);
+const response = await fetch(API_URL, {
+  method: 'GET',
+  credentials: 'include',
+  headers: {
+    'x-client-platform': 'web',
+  },
+});
     const result = await response.json();
 
     if (!response.ok || !result.success) {
@@ -87,6 +101,9 @@ const fetchSpaces = async () => {
     setDescription(space.description);
     setEditingId(space._id);
     setFormVisible(true);
+    setAdditionalDetails(space.additionalDetails || '');
+setImages((space.images || []).join('\n'));
+setStatus(space.status || 'Active');
   };
 
 
@@ -101,20 +118,28 @@ const saveSpace = async () => {
   try {
     const isEditing = editingId !== null;
 
-    const response = await fetch(
-      isEditing ? `${API_URL}/${editingId}` : API_URL,
-      {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          category: category.trim(),
-          description: description.trim(),
-        }),
-      }
-    );
+const response = await fetch(
+  isEditing ? `${API_URL}/${editingId}` : API_URL,
+  {
+    method: isEditing ? 'PUT' : 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-client-platform': 'web',
+    },
+    body: JSON.stringify({
+      name: name.trim(),
+      category: category.trim(),
+      description: description.trim(),
+       additionalDetails: additionalDetails.trim(),
+  images: images
+    .split('\n')
+    .map((image) => image.trim())
+    .filter(Boolean),
+  status,
+    }),
+  }
+);
 
     const result = await response.json();
 
@@ -124,6 +149,9 @@ const saveSpace = async () => {
 
     await fetchSpaces();
     resetForm();
+    setAdditionalDetails('');
+setImages('');
+setStatus('Active');
 
     window.alert(
       isEditing
@@ -149,9 +177,13 @@ const deleteSpace = async (id: string) => {
   if (!confirmed) return;
 
   try {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    });
+const response = await fetch(`${API_URL}/${id}`, {
+  method: 'DELETE',
+  credentials: 'include',
+  headers: {
+    'x-client-platform': 'web',
+  },
+});
 
     const result = await response.json();
 
@@ -242,6 +274,49 @@ const deleteSpace = async (id: string) => {
               textAlignVertical="top"
             />
 
+            <Text style={styles.label}>Additional Details</Text>
+<TextInput
+  style={[styles.input, styles.textArea]}
+  placeholder="Enter additional details"
+  placeholderTextColor="#777"
+  value={additionalDetails}
+  onChangeText={setAdditionalDetails}
+  multiline
+/>
+
+<Text style={styles.label}>Image URLs (One URL per line)</Text>
+<TextInput
+  style={[styles.input, styles.textArea]}
+  placeholder={'https://example.com/image1.jpg\nhttps://example.com/image2.jpg'}
+  placeholderTextColor="#777"
+  value={images}
+  onChangeText={setImages}
+  multiline
+/>
+
+<Text style={styles.label}>Status</Text>
+<View style={styles.statusContainer}>
+  <Pressable
+    style={[
+      styles.statusButton,
+      status === 'Active' && styles.statusButtonActive,
+    ]}
+    onPress={() => setStatus('Active')}
+  >
+    <Text style={styles.statusText}>Active</Text>
+  </Pressable>
+
+  <Pressable
+    style={[
+      styles.statusButton,
+      status === 'Inactive' && styles.statusButtonActive,
+    ]}
+    onPress={() => setStatus('Inactive')}
+  >
+    <Text style={styles.statusText}>Inactive</Text>
+  </Pressable>
+</View>
+
             <Pressable style={styles.saveButton} onPress={saveSpace}>
               <Text style={styles.saveButtonText}>
                 {editingId !== null ? 'UPDATE SPACE' : 'SAVE SPACE'}
@@ -267,6 +342,23 @@ const deleteSpace = async (id: string) => {
                 <Text style={styles.spaceNumber}>
                   SPACE 0{index + 1}
                 </Text>
+
+                <Text style={styles.detailText}>
+  Additional Details: {space.additionalDetails || 'No additional details'}
+</Text>
+
+<Text style={styles.detailText}>
+  Images: {space.images?.length || 0}
+</Text>
+
+<Text
+  style={[
+    styles.detailText,
+    { color: space.status === 'Active' ? '#75C98B' : '#E5A15B' },
+  ]}
+>
+  Status: {space.status || 'Active'}
+</Text>
 
                 <Text style={styles.spaceName}>{space.name}</Text>
 
@@ -557,4 +649,40 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginTop: 20,
   },
+  textArea: {
+  minHeight: 100,
+  textAlignVertical: 'top',
+  paddingTop: 12,
+},
+
+statusContainer: {
+  flexDirection: 'row',
+  gap: 12,
+  marginBottom: 18,
+},
+
+statusButton: {
+  flex: 1,
+  paddingVertical: 12,
+  borderWidth: 1,
+  borderColor: '#555',
+  borderRadius: 6,
+  alignItems: 'center',
+},
+
+statusButtonActive: {
+  backgroundColor: '#C6A77F',
+  borderColor: '#C6A77F',
+},
+
+statusText: {
+  color: '#FFFFFF',
+  fontWeight: '600',
+},
+
+detailText: {
+  color: '#99918A',
+  fontSize: 13,
+  marginTop: 6,
+},
 });

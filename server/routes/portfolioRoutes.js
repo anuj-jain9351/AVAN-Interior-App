@@ -3,8 +3,9 @@ const express = require('express');
 const router = express.Router();
 
 const Portfolio = require('../models/Portfolio');
+const authMiddleware = require('../middleware/authMiddleware');
 
-// GET: All Portfolio Projects
+// GET: All Portfolio Projects (Public)
 router.get('/', async (req, res) => {
   try {
     const projects = await Portfolio.find().sort({ createdAt: -1 });
@@ -21,8 +22,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST: Add Portfolio Project
-router.post('/', async (req, res) => {
+// POST: Add Portfolio Project (Admin Only)
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const project = await Portfolio.create(req.body);
 
@@ -38,8 +39,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT: Update Portfolio Project
-router.put('/:id', async (req, res) => {
+// PUT: Update Portfolio Project (Admin Only)
+router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const project = await Portfolio.findByIdAndUpdate(
       req.params.id,
@@ -66,8 +67,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE: Remove Portfolio Project
-router.delete('/:id', async (req, res) => {
+// DELETE: Remove Portfolio Project (Admin Only)
+router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const project = await Portfolio.findByIdAndDelete(req.params.id);
 

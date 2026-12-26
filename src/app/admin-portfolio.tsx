@@ -16,13 +16,20 @@ const BG = '#090909';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EA';
 
-const API_URL = 'https://avan-interior-backend.onrender.com/api/portfolio';
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api/portfolio'
+    : '/api/portfolio';
 
 type Project = {
   _id: string;
   title: string;
   category: string;
+  location: string;
   description: string;
+  image: string;
+  status: 'Active' | 'Inactive';
 };
 
 export default function AdminPortfolio() {
@@ -36,6 +43,10 @@ export default function AdminPortfolio() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
+  const [location, setLocation] = useState('');
+const [image, setImage] = useState('');
+const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+
 
   useEffect(() => {
     fetchProjects();
@@ -44,7 +55,10 @@ export default function AdminPortfolio() {
   // FETCH PROJECTS
   const fetchProjects = async () => {
     try {
-      const response = await fetch(API_URL);
+const response = await fetch(API_URL, {
+  method: 'GET',
+  credentials: 'include',
+});
       const result = await response.json();
 
       if (!response.ok || !result.success) {
@@ -64,84 +78,101 @@ export default function AdminPortfolio() {
 
   // RESET FORM
   const resetForm = () => {
-    setName('');
-    setCategory('');
-    setDescription('');
-    setEditingId(null);
-    setFormVisible(false);
-  };
+  setName('');
+  setCategory('');
+  setLocation('');
+  setDescription('');
+  setImage('');
+  setStatus('Active');
+  setEditingId(null);
+  setFormVisible(false);
+};
 
   // OPEN ADD FORM
   const openAddForm = () => {
-    setName('');
-    setCategory('');
-    setDescription('');
-    setEditingId(null);
-    setFormVisible(true);
-  };
+  setName('');
+  setCategory('');
+  setLocation('');
+  setDescription('');
+  setImage('');
+  setStatus('Active');
+  setEditingId(null);
+  setFormVisible(true);
+};
 
   // OPEN EDIT FORM
   const openEditForm = (project: Project) => {
-    setName(project.title);
-    setCategory(project.category);
-    setDescription(project.description);
-    setEditingId(project._id);
-    setFormVisible(true);
-  };
+  setName(project.title || '');
+  setCategory(project.category || '');
+  setLocation(project.location || '');
+  setDescription(project.description || '');
+  setImage(project.image || '');
+  setStatus(project.status || 'Active');
+  setEditingId(project._id);
+  setFormVisible(true);
+};
 
   // SAVE PROJECT
   const saveProject = async () => {
-    if (!name.trim() || !category.trim() || !description.trim()) {
-      Alert.alert('Missing Details', 'Please fill in all project fields.');
-      return;
+  if (!name.trim() || !category.trim() || !description.trim()) {
+    Alert.alert(
+      'Missing Details',
+      'Please fill in project name, category and description.'
+    );
+    return;
+  }
+
+  setSaving(true);
+
+  try {
+    const isEditing = editingId !== null;
+
+    const url = isEditing
+      ? `${API_URL}/${editingId}`
+      : API_URL;
+
+    const response = await fetch(url, {
+      method: isEditing ? 'PUT' : 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-platform': 'web',
+      },
+      body: JSON.stringify({
+        title: name.trim(),
+        category: category.trim(),
+        location: location.trim(),
+        description: description.trim(),
+        image: image.trim(),
+        status,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Unable to save project');
     }
 
-    setSaving(true);
+    await fetchProjects();
 
-    try {
-      const isEditing = editingId !== null;
+    Alert.alert(
+      isEditing ? 'Updated' : 'Added',
+      isEditing
+        ? 'Project updated successfully.'
+        : 'New project added successfully.'
+    );
 
-      const url = isEditing
-        ? `${API_URL}/${editingId}`
-        : API_URL;
-
-      const response = await fetch(url, {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: name.trim(),
-          category: category.trim(),
-          description: description.trim(),
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Unable to save project');
-      }
-
-      await fetchProjects();
-
-      Alert.alert(
-        isEditing ? 'Updated' : 'Added',
-        isEditing
-          ? 'Project updated successfully.'
-          : 'New project added successfully.'
-      );
-
-      resetForm();
-    } catch (error) {
-      Alert.alert(
-        'Error',
-        error instanceof Error ? error.message : 'Something went wrong.'
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+    resetForm();
+  } catch (error) {
+    Alert.alert(
+      'Error',
+      error instanceof Error ? error.message : 'Something went wrong.'
+    );
+  } finally {
+    setSaving(false);
+  }
+};
 
 
 // DELETE PROJECT
@@ -153,9 +184,13 @@ const deleteProject = async (id: string) => {
   if (!confirmed) return;
 
   try {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    });
+const response = await fetch(`${API_URL}/${id}`, {
+  method: 'DELETE',
+  credentials: 'include',
+  headers: {
+    'x-client-platform': 'web',
+  },
+});
 
     const result = await response.json();
 
@@ -240,6 +275,51 @@ const deleteProject = async (id: string) => {
               onChangeText={setCategory}
             />
 
+            <Text style={styles.label}>PROJECT LOCATION</Text>
+
+<TextInput
+  style={styles.input}
+  placeholder="e.g. Jaipur, Rajasthan"
+  placeholderTextColor="#77716A"
+  value={location}
+  onChangeText={setLocation}
+/>
+
+<Text style={styles.label}>PROJECT IMAGE URL</Text>
+
+<TextInput
+  style={styles.input}
+  placeholder="Paste image URL here"
+  placeholderTextColor="#77716A"
+  value={image}
+  onChangeText={setImage}
+  autoCapitalize="none"
+/>
+
+<Text style={styles.label}>PROJECT STATUS</Text>
+
+<View style={styles.statusOptions}>
+  {(['Active', 'Inactive'] as const).map((item) => (
+    <Pressable
+      key={item}
+      onPress={() => setStatus(item)}
+      style={[
+        styles.statusButton,
+        status === item && styles.statusButtonActive,
+      ]}
+    >
+      <Text
+        style={[
+          styles.statusButtonText,
+          status === item && styles.statusButtonTextActive,
+        ]}
+      >
+        {item}
+      </Text>
+    </Pressable>
+  ))}
+</View>
+
             <Text style={styles.label}>DESCRIPTION</Text>
 
             <TextInput
@@ -297,6 +377,14 @@ const deleteProject = async (id: string) => {
                 <Text style={styles.projectCategory}>
                   {project.category.toUpperCase()}
                 </Text>
+
+                <Text style={styles.projectDescription}>
+  Location: {project.location || 'Not added'}
+</Text>
+
+<Text style={styles.projectDescription}>
+  Status: {project.status || 'Active'}
+</Text>
 
                 <Text style={styles.projectDescription}>
                   {project.description}
@@ -585,4 +673,32 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginTop: 20,
   },
+
+  statusOptions: {
+  flexDirection: 'row',
+  gap: 12,
+  marginTop: 5,
+},
+
+statusButton: {
+  borderWidth: 1,
+  borderColor: '#39342D',
+  paddingVertical: 12,
+  paddingHorizontal: 25,
+},
+
+statusButtonActive: {
+  backgroundColor: GOLD,
+  borderColor: GOLD,
+},
+
+statusButtonText: {
+  color: WHITE,
+  fontSize: 11,
+},
+
+statusButtonTextActive: {
+  color: BG,
+  fontWeight: 'bold',
+},
 });

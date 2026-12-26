@@ -2,23 +2,52 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
+
 const portfolioRoutes = require('./routes/portfolioRoutes');
 const spaceRoutes = require('./routes/spaceRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const homepageRoutes = require('./routes/homepageRoutes');
-
+const authRoutes = require('./routes/authRoutes');
+const enquiryRoutes = require('./routes/enquiryRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = [
+  'https://avan-interior-studio.vercel.app',
+  'http://localhost:8081',
+  'http://localhost:19006',
+];
 
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Native applications may not send an Origin header.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use('/api/auth', authRoutes);
 app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/spaces', spaceRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/homepage', homepageRoutes);
-// MongoDB Connection
-mongoose.connect(process.env.MONGO_URI)
+app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+
+
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => {
     console.log('MongoDB Connected Successfully');
   })
@@ -26,8 +55,6 @@ mongoose.connect(process.env.MONGO_URI)
     console.log('MongoDB Connection Error:', error.message);
   });
 
-  
-// Test API
 app.get('/', (req, res) => {
   res.json({
     success: true,

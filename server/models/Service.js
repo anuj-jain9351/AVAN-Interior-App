@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 const serviceSchema = new mongoose.Schema(
@@ -9,6 +8,10 @@ const serviceSchema = new mongoose.Schema(
       trim: true,
     },
     description: {
+      type: String,
+      default: '',
+    },
+    image: {
       type: String,
       default: '',
     },

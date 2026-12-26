@@ -22,6 +22,13 @@ const BG = '#11110F';
 const WHITE = '#F2EEE7';
 const MUTED = '#A49D92';
 
+
+const API_URL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api/enquiries'
+    : '/api/enquiries';
+
 export default function ContactScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -32,35 +39,65 @@ export default function ContactScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const navigate = (path: string) => {
     setMenuOpen(false);
     router.push(path as any);
   };
 
-  const submitEnquiry = async () => {
-    if (!name.trim() || !phone.trim() || !message.trim()) {
-      Alert.alert('Required Fields', 'Please enter your name, phone number and message.');
-      return;
+const submitEnquiry = async () => {
+  if (!name.trim() || !phone.trim() || !message.trim()) {
+    Alert.alert(
+      'Required Fields',
+      'Please enter your name, phone number and message.'
+    );
+    return;
+  }
+
+  if (submitting) return;
+
+  try {
+    setSubmitting(true);
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        message: message.trim(),
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Unable to submit enquiry.');
     }
 
-    const text = `Hello AVAN Interiors,
+    Alert.alert(
+      'Enquiry Submitted',
+      'Thank you for contacting AVAN Interiors. Our team will connect with you soon.'
+    );
 
-Name: ${name}
-Email: ${email || 'Not provided'}
-Phone: ${phone}
+    setName('');
+    setEmail('');
+    setPhone('');
+    setMessage('');
+  } catch (error: any) {
+    Alert.alert(
+      'Submission Failed',
+      error.message || 'Please try again later.'
+    );
+  } finally {
+    setSubmitting(false);
+  }
+};
 
-Project Details:
-${message}`;
-
-    const url = `https://wa.me/919351290213?text=${encodeURIComponent(text)}`;
-
-    try {
-      await Linking.openURL(url);
-    } catch {
-      Alert.alert('Error', 'Unable to open WhatsApp. Please try again.');
-    }
-  };
 
   return (
     <KeyboardAvoidingView
@@ -162,11 +199,19 @@ ${message}`;
               <Text style={styles.contactNumber}>01</Text>
               <View style={styles.contactDetails}>
                 <Text style={styles.contactLabel}>CALL US</Text>
-                <Pressable
-                  onPress={() => Linking.openURL('tel:+919351290213')}
-                >
-                  <Text style={styles.contactValue}>+91 93512 90213</Text>
-                </Pressable>
+               <Pressable
+  style={[
+    styles.submitButton,
+    submitting && { opacity: 0.6 },
+  ]}
+  onPress={submitEnquiry}
+  disabled={submitting}
+>
+  <Text style={styles.submitText}>
+    {submitting ? 'SENDING...' : 'SEND ENQUIRY'}
+  </Text>
+  <Text style={styles.submitArrow}>↗</Text>
+</Pressable>
               </View>
             </View>
 
@@ -260,7 +305,7 @@ ${message}`;
             </Pressable>
 
             <Text style={styles.formNote}>
-              Your enquiry will open in WhatsApp for sending.
+              Your details will be securely submitted to our team.
             </Text>
           </View>
         </View>
