@@ -17,6 +17,7 @@ const spaceHeroRoutes = require('./routes/spaceHeroRoutes');
 const app = express();
 
 const allowedOrigins = [
+  'https://avan-interior-app.vercel.app',
   'https://avan-interior-studio.vercel.app',
   'http://localhost:8081',
   'http://localhost:19006',
