@@ -13,7 +13,10 @@ import {
 import { useRouter } from 'expo-router';
 
 const API_URL =
-  'https://avan-interior-backend.onrender.com/api/space-hero';
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:5000/api/space-hero'
+    : '/api/space-hero';
 
 const BG = '#090909';
 const CARD = '#151515';
@@ -88,50 +91,44 @@ export default function AdminSpaceHeroScreen() {
     fetchHero();
   }, []);
 
-  const saveHero = async () => {
-    setSaving(true);
+const saveHero = async () => {
+    console.log('SAVE BUTTON CLICKED');
+  setSaving(true);
 
-    try {
-      const token =
-        typeof localStorage !== 'undefined'
-          ? localStorage.getItem('token')
-          : null;
+  try {
+    const response = await fetch(API_URL, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-platform': 'web',
+      },
+      body: JSON.stringify(hero),
+    });
 
-      if (!token) {
-        Alert.alert(
-          'Login required',
-          'Admin login token nahi mila. Please login again.'
-        );
-        return;
-      }
+    const result = await response.json();
 
-      const response = await fetch(API_URL, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(hero),
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        setHero({
-          ...defaultHero,
-          ...result.data,
-        });
-        Alert.alert('Success', 'Spaces Hero updated successfully.');
-      } else {
-        Alert.alert('Update failed', result.message || 'Something went wrong.');
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Unable to save Hero content.');
-    } finally {
-      setSaving(false);
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to update Spaces Hero');
     }
-  };
 
+    setHero({
+      ...defaultHero,
+      ...result.data,
+    });
+
+    Alert.alert('Success', 'Spaces Hero updated successfully.');
+  } catch (error) {
+    console.log('Save Space Hero Error:', error);
+
+    Alert.alert(
+      'Update failed',
+      error instanceof Error ? error.message : 'Unable to save Hero content.'
+    );
+  } finally {
+    setSaving(false);
+  }
+};
   const Field = ({
     label,
     value,
