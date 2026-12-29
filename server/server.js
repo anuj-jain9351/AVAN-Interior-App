@@ -26,12 +26,14 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Native applications may not send an Origin header.
+      console.log('Incoming Origin:', origin);
+
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      return callback(new Error('Origin not allowed by CORS'));
+      console.log('Blocked Origin:', origin);
+      return callback(null, false);
     },
     credentials: true,
   })
