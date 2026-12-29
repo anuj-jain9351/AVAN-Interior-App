@@ -9,9 +9,11 @@ const portfolioRoutes = require('./routes/portfolioRoutes');
 const spaceRoutes = require('./routes/spaceRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const homepageRoutes = require('./routes/homepageRoutes');
+const aboutRoutes = require('./routes/aboutRoutes');
 const authRoutes = require('./routes/authRoutes');
 const enquiryRoutes = require('./routes/enquiryRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const spaceHeroRoutes = require('./routes/spaceHeroRoutes');
 const app = express();
 
 const allowedOrigins = [
@@ -42,8 +44,10 @@ app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/spaces', spaceRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/homepage', homepageRoutes);
+app.use('/api/about', aboutRoutes);
 app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/space-hero', spaceHeroRoutes);
 
 
 mongoose

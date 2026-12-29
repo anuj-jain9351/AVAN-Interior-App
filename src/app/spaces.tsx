@@ -22,6 +22,38 @@ const MUTED = '#A49D92';
 
 const API_URL = 'https://avan-interior-backend.onrender.com/api/spaces';
 
+const SPACE_HERO_API =
+  'https://avan-interior-backend.onrender.com/api/space-hero';
+
+type SpaceHero = {
+  backgroundImage: string;
+  overlayOpacity: number;
+  eyebrow: string;
+  heading: string;
+  highlightedHeading: string;
+  description: string;
+  buttonText: string;
+  buttonAction: string;
+  bottomLeftText: string;
+  bottomCenterText: string;
+  bottomRightText: string;
+};
+
+const defaultHero: SpaceHero = {
+  backgroundImage: '',
+  overlayOpacity: 0.48,
+  eyebrow: '— THE ART OF LIVING',
+  heading: 'Spaces that',
+  highlightedHeading: 'speak silence.',
+  description:
+    'Thoughtfully designed environments where architecture, material and emotion come together.',
+  buttonText: 'DISCOVER OUR EXPERTISE',
+  buttonAction: 'scroll',
+  bottomLeftText: '01 — 06',
+  bottomCenterText: 'DESIGNED WITH INTENTION',
+  bottomRightText: 'JAIPUR · INDIA',
+};
+
 const fallbackImages = [
   'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85',
   'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85',
@@ -36,6 +68,8 @@ type Space = {
   name: string;
   category: string;
   description: string;
+  additionalDetails?: string;
+  images?: string[];
   status: string;
 };
 const process = [
@@ -77,6 +111,28 @@ export default function SpacesScreen() {
   const [spaces, setSpaces] = useState<Space[]>([]);
 const [loadingSpaces, setLoadingSpaces] = useState(true);
 
+const [heroData, setHeroData] = useState<SpaceHero>(defaultHero);
+
+useEffect(() => {
+  const fetchSpaceHero = async () => {
+    try {
+      const response = await fetch(SPACE_HERO_API);
+      const result = await response.json();
+
+      if (response.ok && result.success && result.data) {
+        setHeroData({
+          ...defaultHero,
+          ...result.data,
+        });
+      }
+    } catch (error) {
+      console.log('Space Hero API Error:', error);
+    }
+  };
+
+  fetchSpaceHero();
+}, []);
+
 useEffect(() => {
   const fetchSpaces = async () => {
     try {
@@ -112,6 +168,21 @@ useEffect(() => {
     y: introY,
     animated: true,
   });
+};
+
+
+const handleHeroButton = () => {
+  const action = heroData.buttonAction?.trim() || 'scroll';
+
+  if (action === 'scroll') {
+    discover();
+  } else if (action === 'contact') {
+    goTo('/contact');
+  } else {
+    Linking.openURL(action).catch(error => {
+      console.log('Hero button URL Error:', error);
+    });
+  }
 };
 
   const openWhatsApp = () => {
@@ -190,44 +261,73 @@ if (!mounted) {
 </View>
         {/* ============================ */}
 
-        {/* HERO */}
-        <ImageBackground
-          source={{
-            uri: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2200&q=90',
-          }}
-          style={styles.hero}
-          imageStyle={styles.heroImage}
-        >
-          <View style={styles.heroOverlay} />
+{/* HERO */}
+<ImageBackground
+  source={{
+    uri:
+      heroData.backgroundImage ||
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2200&q=90',
+  }}
+  style={styles.hero}
+  imageStyle={styles.heroImage}
+>
+  <View
+    style={[
+      styles.heroOverlay,
+      {
+        backgroundColor: `rgba(8,8,7,${Math.max(
+          0,
+          Math.min(1, Number(heroData.overlayOpacity) || 0)
+        )})`,
+      },
+    ]}
+  />
 
-          <View style={styles.heroContent}>
-            <Text style={styles.eyebrow}>— THE ART OF LIVING</Text>
+  <View style={styles.heroContent}>
+    <Text style={styles.eyebrow}>
+      {heroData.eyebrow}
+    </Text>
 
-            <Text style={[styles.heroTitle, !isWide && styles.mobileHeroTitle]}>
-              Spaces that{'\n'}speak{' '}
-              <Text style={styles.italic}>silence.</Text>
-            </Text>
+    <Text style={[styles.heroTitle, !isWide && styles.mobileHeroTitle]}>
+      {heroData.heading}{'\n'}
+      <Text style={styles.italic}>
+        {heroData.highlightedHeading}
+      </Text>
+    </Text>
 
-            <Text style={styles.heroDescription}>
-              Thoughtfully designed environments where architecture, material
-              and emotion come together.
-            </Text>
+    <Text style={styles.heroDescription}>
+      {heroData.description}
+    </Text>
 
-            <Pressable style={styles.discoverButton} onPress={discover}>
-              <Text style={styles.discoverText}>
-                DISCOVER OUR EXPERTISE
-              </Text>
-              <View style={styles.discoverLine} />
-              <Text style={styles.discoverArrow}>↓</Text>
-            </Pressable>
-          </View>
+    <Pressable
+      style={styles.discoverButton}
+      onPress={handleHeroButton}
+    >
+      <Text style={styles.discoverText}>
+        {heroData.buttonText}
+      </Text>
 
-          <View style={styles.heroBottom}>
-            <Text style={styles.heroBottomText}>01 — 06</Text>
-            <Text style={styles.heroBottomText}>DESIGNED WITH INTENTION</Text>
-            <Text style={styles.heroBottomText}>JAIPUR · INDIA</Text>
-          </View>
-        </ImageBackground>
+      <View style={styles.discoverLine} />
+
+      <Text style={styles.discoverArrow}>↓</Text>
+    </Pressable>
+  </View>
+
+  <View style={styles.heroBottom}>
+    <Text style={styles.heroBottomText}>
+      {heroData.bottomLeftText}
+    </Text>
+
+    <Text style={styles.heroBottomText}>
+      {heroData.bottomCenterText}
+    </Text>
+
+    <Text style={styles.heroBottomText}>
+      {heroData.bottomRightText}
+    </Text>
+  </View>
+</ImageBackground>
+
 
         {/* INTRODUCTION */}
         <View
@@ -294,18 +394,29 @@ if (!mounted) {
         !isWide && styles.serviceMobile,
       ]}
     >
-      <View style={styles.serviceImageWrap}>
-        <Image
-          source={{
-            uri: fallbackImages[index % fallbackImages.length],
-          }}
-          style={styles.serviceImage}
-          resizeMode="cover"
-        />
-        <Text style={styles.imageNumber}>
-          {String(index + 1).padStart(2, '0')}
-        </Text>
-      </View>
+<View style={styles.serviceImageWrap}>
+  <ScrollView
+    horizontal
+    showsHorizontalScrollIndicator={false}
+    contentContainerStyle={{ gap: 12 }}
+  >
+    {(space.images && space.images.length > 0
+      ? space.images
+      : [fallbackImages[index % fallbackImages.length]]
+    ).map((imageUrl, imageIndex) => (
+      <Image
+        key={`${space._id}-${imageIndex}`}
+        source={{ uri: imageUrl }}
+        style={styles.serviceImage}
+        resizeMode="cover"
+      />
+    ))}
+  </ScrollView>
+
+  <Text style={styles.imageNumber}>
+    {String(index + 1).padStart(2, '0')}
+  </Text>
+</View>
 
       <View style={styles.serviceInfo}>
         <Text style={styles.serviceLabel}>
@@ -319,6 +430,12 @@ if (!mounted) {
         <Text style={styles.bodyText}>
           {space.description}
         </Text>
+
+        {space.additionalDetails?.trim() ? (
+  <Text style={styles.bodyText}>
+    {space.additionalDetails}
+  </Text>
+) : null}
 
         <Pressable onPress={() => goTo('/contact')}>
           <Text style={styles.textLink}>
@@ -707,10 +824,11 @@ const styles = StyleSheet.create({
   position: 'relative',
   backgroundColor: '#292722',
 },
-  serviceImage: {
-    width: '100%',
-    height: '100%',
-  },
+serviceImage: {
+  width: 420,
+  height: 260,
+  flexShrink: 0,
+},
   imageNumber: {
     position: 'absolute',
     bottom: 18,

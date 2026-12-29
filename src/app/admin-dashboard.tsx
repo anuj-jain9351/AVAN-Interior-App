@@ -48,7 +48,22 @@ const sections = [
     path: '/admin-home',
   },
   {
-    number: '05',
+  number: '05',
+  title: 'About Page Management',
+  description: 'Manage studio story, philosophy, images and content.',
+  path: '/admin-about',
+},
+
+
+  {
+    number: '06',
+    title: 'Spaces Hero Management',
+    description: 'Manage Spaces page hero image, headings, button and content.',
+    path: '/admin-space-hero',
+  },
+
+  {
+    number: '07',
     title: 'Customer Enquiries',
     description: 'View and manage customer enquiries.',
     path: '/admin-enquiries',
