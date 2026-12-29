@@ -26,6 +26,7 @@ const SPACE_HERO_API =
   'https://avan-interior-backend.onrender.com/api/space-hero';
 
 type SpaceHero = {
+  // HERO SECTION
   backgroundImage: string;
   overlayOpacity: number;
   eyebrow: string;
@@ -37,9 +38,28 @@ type SpaceHero = {
   bottomLeftText: string;
   bottomCenterText: string;
   bottomRightText: string;
+
+  // INTRO SECTION
+  introEyebrow: string;
+  introHeading: string;
+  introHighlightedHeading: string;
+  introRightLabel: string;
+  introDescriptionOne: string;
+  introDescriptionTwo: string;
+  introButtonText: string;
+  introButtonAction: string;
+
+
+  philosophyEyebrow: string;
+philosophyHeading: string;
+philosophyHighlightedHeading: string;
+philosophyDescription: string;
+philosophySignature: string;
+philosophyImage: string;
 };
 
 const defaultHero: SpaceHero = {
+  // HERO SECTION
   backgroundImage: '',
   overlayOpacity: 0.48,
   eyebrow: '— THE ART OF LIVING',
@@ -52,8 +72,29 @@ const defaultHero: SpaceHero = {
   bottomLeftText: '01 — 06',
   bottomCenterText: 'DESIGNED WITH INTENTION',
   bottomRightText: 'JAIPUR · INDIA',
-};
 
+  // INTRO SECTION
+  introEyebrow: '01 / WHAT WE DO',
+  introHeading: 'Beyond interiors.',
+  introHighlightedHeading: 'experiences.',
+  introRightLabel: 'DESIGN WITHOUT COMPROMISE',
+  introDescriptionOne:
+    'We believe exceptional spaces are not simply designed. They are carefully imagined, shaped and brought to life.',
+  introDescriptionTwo:
+    'From intimate residences to inspiring workplaces, every AVAN project begins with understanding how people live, work and feel.',
+  introButtonText: 'DISCOVER OUR APPROACH',
+  introButtonAction: '/about',
+
+philosophyEyebrow: '03 / OUR PHILOSOPHY',
+philosophyHeading: 'Less, but',
+philosophyHighlightedHeading: 'meaningful.',
+philosophyDescription:
+  'True luxury is not about adding more. It is about knowing what belongs, what matters and what deserves to stay.',
+philosophySignature: 'AVAN STUDIO',
+philosophyImage:
+  'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1800&q=90',
+
+};
 const fallbackImages = [
   'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85',
   'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85',
@@ -330,41 +371,34 @@ if (!mounted) {
 
 
         {/* INTRODUCTION */}
-        <View
-          style={styles.intro}
-          onLayout={(event) => setIntroY(event.nativeEvent.layout.y)}
-        >
-          <View style={styles.sectionTop}>
-            <Text style={styles.sectionLabel}>01 / WHAT WE DO</Text>
-            <Text style={styles.sectionNote}>DESIGN WITHOUT COMPROMISE</Text>
-          </View>
+<View style={[styles.intro, styles.introGrid, !isWide && styles.vertical]}>
+  <Text style={styles.introTitle}>
+    {heroData.introHeading}{'\n'}Into{' '}
+    <Text style={styles.italic}>
+      {heroData.introHighlightedHeading}
+    </Text>
+  </Text>
 
-          <View style={[styles.introGrid, !isWide && styles.vertical]}>
-            <Text style={styles.introTitle}>
-              Beyond interiors.{'\n'}Into{' '}
-              <Text style={styles.italic}>experiences.</Text>
-            </Text>
+  <View style={styles.introText}>
+    <Text style={styles.bodyText}>
+      {heroData.introDescriptionOne}
+    </Text>
 
-            <View style={styles.introText}>
-              <Text style={styles.bodyText}>
-                We believe exceptional spaces are not simply designed. They
-                are carefully imagined, shaped and brought to life.
-              </Text>
-              <Text style={styles.bodyText}>
-                From intimate residences to inspiring workplaces, every AVAN
-                project begins with understanding how people live, work and
-                feel.
-              </Text>
+    <Text style={styles.bodyText}>
+      {heroData.introDescriptionTwo}
+    </Text>
 
-              <Pressable onPress={() => goTo('/about')}>
-                <Text style={styles.textLink}>DISCOVER OUR APPROACH ↗</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-
+    <Pressable
+      onPress={() => goTo(heroData.introButtonAction || '/about')}
+    >
+      <Text style={styles.textLink}>
+        {heroData.introButtonText} ↗
+      </Text>
+    </Pressable>
+  </View>
+</View>
         {/* SERVICES */}
-<View style={styles.services}></View>
+
           <View style={[styles.serviceHeading, !isWide && styles.vertical]}>
             <View>
               <Text style={styles.sectionLabel}>02 / OUR EXPERTISE</Text>
@@ -447,28 +481,35 @@ if (!mounted) {
   ))
 )}
 
-        {/* PHILOSOPHY */}
-        <ImageBackground
-          source={{
-            uri: 'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1800&q=90',
-          }}
-          style={styles.philosophy}
-          imageStyle={styles.philosophyImage}
-        >
-          <View style={styles.philosophyOverlay} />
-          <View style={styles.philosophyContent}>
-            <Text style={styles.sectionLabel}>03 / OUR PHILOSOPHY</Text>
-            <Text style={styles.philosophyTitle}>
-              Less, but{'\n'}
-              <Text style={styles.italic}>meaningful.</Text>
-            </Text>
-            <Text style={styles.philosophyText}>
-              True luxury is not about adding more. It is about knowing what
-              belongs, what matters and what deserves to stay.
-            </Text>
-            <Text style={styles.signature}>AVAN STUDIO</Text>
-          </View>
-        </ImageBackground>
+{/* PHILOSOPHY */}
+<ImageBackground
+  source={{ uri: heroData.philosophyImage }}
+  style={styles.philosophy}
+  imageStyle={styles.philosophyImage}
+>
+  <View style={styles.philosophyOverlay} />
+
+  <View style={styles.philosophyContent}>
+    <Text style={styles.sectionLabel}>
+      {heroData.philosophyEyebrow}
+    </Text>
+
+    <Text style={styles.philosophyTitle}>
+      {heroData.philosophyHeading}{'\n'}
+      <Text style={styles.italic}>
+        {heroData.philosophyHighlightedHeading}
+      </Text>
+    </Text>
+
+    <Text style={styles.philosophyText}>
+      {heroData.philosophyDescription}
+    </Text>
+
+    <Text style={styles.signature}>
+      {heroData.philosophySignature}
+    </Text>
+  </View>
+</ImageBackground>
 
         {/* PROCESS */}
         <View style={styles.process}>

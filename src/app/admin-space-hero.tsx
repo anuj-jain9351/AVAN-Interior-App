@@ -23,8 +23,8 @@ const CARD = '#151515';
 const GOLD = '#C6A77F';
 const WHITE = '#F5F1EB';
 const MUTED = '#99918A';
-
 type HeroData = {
+  // HERO SECTION
   backgroundImage: string;
   overlayOpacity: number;
   eyebrow: string;
@@ -36,9 +36,27 @@ type HeroData = {
   bottomLeftText: string;
   bottomCenterText: string;
   bottomRightText: string;
+
+  // INTRO SECTION
+  introEyebrow: string;
+  introHeading: string;
+  introHighlightedHeading: string;
+  introRightLabel: string;
+  introDescriptionOne: string;
+  introDescriptionTwo: string;
+  introButtonText: string;
+  introButtonAction: string;
+
+  philosophyEyebrow: string;
+philosophyHeading: string;
+philosophyHighlightedHeading: string;
+philosophyDescription: string;
+philosophySignature: string;
+philosophyImage: string;
 };
 
 const defaultHero: HeroData = {
+  // HERO SECTION
   backgroundImage: '',
   overlayOpacity: 0.48,
   eyebrow: '— THE ART OF LIVING',
@@ -51,6 +69,28 @@ const defaultHero: HeroData = {
   bottomLeftText: '01 — 06',
   bottomCenterText: 'DESIGNED WITH INTENTION',
   bottomRightText: 'JAIPUR · INDIA',
+
+  // INTRO SECTION
+  introEyebrow: '01 / WHAT WE DO',
+  introHeading: 'Beyond interiors.',
+  introHighlightedHeading: 'experiences.',
+  introRightLabel: 'DESIGN WITHOUT COMPROMISE',
+  introDescriptionOne:
+    'We believe exceptional spaces are not simply designed. They are carefully imagined, shaped and brought to life.',
+  introDescriptionTwo:
+    'From intimate residences to inspiring workplaces, every AVAN project begins with understanding how people live, work and feel.',
+  introButtonText: 'DISCOVER OUR APPROACH',
+  introButtonAction: '/about',
+
+philosophyEyebrow: '03 / OUR PHILOSOPHY',
+philosophyHeading: 'Less, but',
+philosophyHighlightedHeading: 'meaningful.',
+philosophyDescription:
+  'True luxury is not about adding more. It is about knowing what belongs, what matters and what deserves to stay.',
+philosophySignature: 'AVAN STUDIO',
+philosophyImage:
+  'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1800&q=90',
+
 };
 
 export default function AdminSpaceHeroScreen() {
@@ -152,6 +192,7 @@ const saveHero = async () => {
         style={[styles.input, multiline && styles.textarea]}
       />
     </View>
+
   );
 
   if (loading) {
@@ -254,19 +295,166 @@ const saveHero = async () => {
           field="bottomRightText"
         />
       </View>
+{/* INTRO SECTION CMS */}
+<View style={styles.sectionDivider}>
+  <Text style={styles.sectionTitle}>INTRO SECTION</Text>
+  <Text style={styles.sectionSubtitle}>
+    BEYOND INTERIORS · INTO EXPERIENCES
+  </Text>
+</View>
 
-      <Pressable
-        style={[styles.saveButton, saving && styles.disabledButton]}
-        onPress={saveHero}
-        disabled={saving}
-      >
-        {saving ? (
-          <ActivityIndicator color={BG} />
-        ) : (
-          <Text style={styles.saveText}>SAVE SPACES HERO</Text>
-        )}
-      </Pressable>
-    </ScrollView>
+<Text style={styles.label}>EYEBROW</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introEyebrow}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introEyebrow: value }))
+  }
+/>
+
+<Text style={styles.label}>MAIN HEADING</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introHeading}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introHeading: value }))
+  }
+/>
+
+<Text style={styles.label}>HIGHLIGHTED HEADING</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introHighlightedHeading}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introHighlightedHeading: value }))
+  }
+/>
+
+<Text style={styles.label}>RIGHT SIDE LABEL</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introRightLabel}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introRightLabel: value }))
+  }
+/>
+
+<Text style={styles.label}>DESCRIPTION ONE</Text>
+<TextInput
+  style={[styles.input, styles.multilineInput]}
+  multiline
+  value={hero.introDescriptionOne}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introDescriptionOne: value }))
+  }
+/>
+
+<Text style={styles.label}>DESCRIPTION TWO</Text>
+<TextInput
+  style={[styles.input, styles.multilineInput]}
+  multiline
+  value={hero.introDescriptionTwo}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introDescriptionTwo: value }))
+  }
+/>
+{/* ................. */}
+<Text style={styles.label}>BUTTON TEXT</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introButtonText}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introButtonText: value }))
+  }
+/>
+
+<Text style={styles.label}>BUTTON ACTION / ROUTE</Text>
+<TextInput
+  style={styles.input}
+  value={hero.introButtonAction}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, introButtonAction: value }))
+  }
+/>
+
+
+{/* PHILOSOPHY SECTION CMS */}
+<View style={styles.sectionDivider}>
+  <Text style={styles.sectionTitle}>PHILOSOPHY SECTION</Text>
+  <Text style={styles.sectionSubtitle}>
+    03 / OUR PHILOSOPHY
+  </Text>
+</View>
+
+<Text style={styles.label}>EYEBROW</Text>
+<TextInput
+  style={styles.input}
+  value={hero.philosophyEyebrow}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, philosophyEyebrow: value }))
+  }
+/>
+
+<Text style={styles.label}>MAIN HEADING</Text>
+<TextInput
+  style={styles.input}
+  value={hero.philosophyHeading}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, philosophyHeading: value }))
+  }
+/>
+
+<Text style={styles.label}>HIGHLIGHTED HEADING</Text>
+<TextInput
+  style={styles.input}
+  value={hero.philosophyHighlightedHeading}
+  onChangeText={(value) =>
+    setHero((prev) => ({
+      ...prev,
+      philosophyHighlightedHeading: value,
+    }))
+  }
+/>
+
+<Text style={styles.label}>DESCRIPTION</Text>
+<TextInput
+  style={[styles.input, styles.multilineInput]}
+  multiline
+  value={hero.philosophyDescription}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, philosophyDescription: value }))
+  }
+/>
+
+<Text style={styles.label}>SIGNATURE</Text>
+<TextInput
+  style={styles.input}
+  value={hero.philosophySignature}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, philosophySignature: value }))
+  }
+/>
+<Text style={styles.label}>BACKGROUND IMAGE URL</Text>
+<TextInput
+  style={styles.input}
+  value={hero.philosophyImage}
+  onChangeText={(value) =>
+    setHero((prev) => ({ ...prev, philosophyImage: value }))
+  }
+/>
+
+<Pressable
+  style={[styles.saveButton, saving && styles.disabledButton]}
+  onPress={saveHero}
+  disabled={saving}
+>
+  {saving ? (
+    <ActivityIndicator color={BG} />
+  ) : (
+    <Text style={styles.saveText}>SAVE SPACES HERO</Text>
+  )}
+</Pressable> 
+   </ScrollView>
   );
 }
 
@@ -340,12 +528,15 @@ const styles = StyleSheet.create({
     borderColor: '#292621',
     marginBottom: 20,
   },
-  sectionTitle: {
-    color: GOLD,
-    fontSize: 11,
-    letterSpacing: 2,
-    marginBottom: 22,
-  },
+
+
+   sectionTitle: {
+ color: GOLD,
+  fontSize: 15,
+  fontWeight: '600',
+  letterSpacing: 3,
+   marginBottom: 22,
+},
   field: {
     marginBottom: 19,
   },
@@ -384,4 +575,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 2,
   },
+
+
+  sectionDivider: {
+  borderTopWidth: 1,
+  borderTopColor: '#39342D',
+  paddingTop: 24,
+  marginTop: 30,
+  marginBottom: 20,
+},
+
+
+
+sectionSubtitle: {
+  color: '#77716A',
+  fontSize: 9,
+  letterSpacing: 2,
+  marginTop: 8,
+},
+
+multilineInput: {
+  minHeight: 100,
+  textAlignVertical: 'top',
+  paddingTop: 12,
+},
 });
